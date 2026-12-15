@@ -6,6 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
+import streamlit as st
 from dotenv import load_dotenv
 from mysql.connector import Error, pooling
 
@@ -15,18 +16,33 @@ _pool = None
 _lock = threading.Lock()
 
 
-def _config() -> dict:
-    return {
-        "host": os.getenv("DB_HOST", "127.0.0.1"),
-        "port": int(os.getenv("DB_PORT", "3306")),
-        "user": os.getenv("DB_USER", "sapifarm_app"),
-        "password": os.getenv("DB_PASSWORD", "SapiFarm#123"),
-        "database": os.getenv("DB_NAME", "db_ternak_sapi_perah"),
-        "charset": "utf8mb4",
-        "collation": "utf8mb4_unicode_ci",
-        "connection_timeout": 5,
-    }
+def _setting(key: str, default=None):
+    """Baca Streamlit Secrets di cloud, lalu environment/.env untuk lokal."""
+    try:
+        value = st.secrets.get(key)
+        if value not in (None, ""):
+            return value
+    except Exception:
+        pass  # Streamlit Secrets tidak wajib tersedia saat pengembangan lokal.
+    return os.getenv(key, default)
 
+
+def _config() -> dict:
+    config = {
+        "host": _setting("DB_HOST", "127.0.0.1"),
+        "port": int(_setting("DB_PORT", "3306")),
+        "user": _setting("DB_USER"),
+        "password": _setting("DB_PASSWORD"),
+        "database": _setting("DB_NAME", "db_ternak_sapi_perah"),
+        "charset": "utf8mb4",
+        "connection_timeout": 10,
+    }
+    if not all(config[key] for key in ("host", "user", "password", "database")):
+        raise ValueError("Konfigurasi database belum lengkap. Atur DB_HOST, DB_USER, DB_PASSWORD, dan DB_NAME pada Streamlit Secrets atau file .env.")
+    if str(_setting("DB_SSL", "false")).lower() in ("1", "true", "yes", "on"):
+        config["ssl_verify_cert"] = True
+        config["ssl_verify_identity"] = True
+    return config
 
 def _get_pool():
     global _pool
@@ -70,11 +86,11 @@ def friendly_db_error(e: Exception) -> str:
     if errno == 1062:
         return "Data duplikat: nilai tersebut sudah digunakan."
     if errno in (2003, 2002, 2013):
-        return "Server MySQL tidak dapat dihubungi. Pastikan MySQL di Laragon sudah menyala (Start All)."
+        return "Server database tidak dapat dihubungi. Periksa host, port, firewall, dan pengaturan jaringan TiDB."
     if errno == 1045:
-        return "Username atau password MySQL salah. Periksa file .env."
+        return "Username atau password database salah. Periksa Streamlit Secrets."
     if errno == 1049:
-        return "Database belum ada. Jalankan schema.sql dan seed.sql terlebih dahulu."
+        return "Database belum ada. Buat database dan jalankan database/schema.sql terlebih dahulu."
     return f"Terjadi kesalahan database: {e}"
 
 
