@@ -1,0 +1,11 @@
+venv/
+.venv/
+.env
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+*.log
+
+
+git config --global user.name "muhamadramdhan782-hue"
+git config --global user.email "muhamadramdhan782@gmail.com"
