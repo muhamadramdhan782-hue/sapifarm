@@ -39,9 +39,10 @@ def _config() -> dict:
     }
     if not all(config[key] for key in ("host", "user", "password", "database")):
         raise ValueError("Konfigurasi database belum lengkap. Atur DB_HOST, DB_USER, DB_PASSWORD, dan DB_NAME pada Streamlit Secrets atau file .env.")
-    if str(_setting("DB_SSL", "false")).lower() in ("1", "true", "yes", "on"):
+    if str(_setting("DB_SSL", "true")).lower() in ("1", "true", "yes", "on"):
         config["ssl_verify_cert"] = True
         config["ssl_verify_identity"] = True
+        config["ssl_ca"] = _setting("DB_SSL_CA", "/etc/ssl/certs/ca-certificates.crt")
     return config
 
 def _get_pool():
