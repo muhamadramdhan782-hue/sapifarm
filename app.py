@@ -28,7 +28,7 @@ def cek_database() -> bool:
         st.session_state["db_ok"] = True
         return True
     st.error(f"❌ {pesan}")
-    st.caption("Pastikan Laragon sudah **Start All** dan file `.env` sudah benar.")
+    st.caption("Periksa DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, dan DB_SSL pada Streamlit App Settings → Secrets.")
     if st.button("Coba lagi"):
         st.rerun()
     return False
